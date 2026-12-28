@@ -1,6 +1,6 @@
 {
   "name": "@exposeport/protocol",
-  "version": "0.2.3",
+  "version": "0.2.4",
   "description": "ExposePort wire protocol: frames, tickets and tunnel-name rules",
   "license": "MIT",
   "homepage": "https://exposeport.com",
