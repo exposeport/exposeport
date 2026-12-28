@@ -32,6 +32,20 @@ node scripts/publish-npm.mjs --dry-run
 
 If publishing fails half-way, run the failed job again: versions already on npm are skipped.
 
+### If macOS runners never pick up `build`
+
+GitHub's macOS arm64 pool can cancel a queued job after 15 minutes without acquiring a runner (`The job was
+not acquired by Runner of type hosted`). The `npm` job does not wait on `build`, so npm is already published by
+then. To still get the GitHub release binaries out, run on any Apple Silicon Mac at the release commit:
+
+```bash
+pnpm release:binaries
+gh release create v0.2.3 release/binaries/* --repo scansio/exposeport --verify-tag --generate-notes
+```
+
+(If CI's `github-release` job runs afterwards it will fail with "release already exists"; everything on npm and
+on the release is already there.)
+
 ## How npm publishing works
 
 - Packages publish with **npm trusted publishing (OIDC)** from `release.yml`. Each package's npm settings
