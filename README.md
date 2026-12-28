@@ -20,6 +20,7 @@ exposeport http 3000 --name my-app     # -> https://my-app.exposeport.com
 | `packages/protocol` | Frames, tickets, name rules. [`CONTRACT.md`](packages/protocol/CONTRACT.md) is the language-neutral wire spec |
 | `packages/exposeport` | npm `@exposeport/cli`: the CLI and the TypeScript SDK |
 | `packages/mcp` | `@exposeport/mcp`: MCP server (`start_tunnel`, `list_tunnels`, `stop_tunnel`) |
+| `packages/skill` | `@exposeport/skill`: agent skill (`skills/exposeport/SKILL.md`) teaching agents to use ExposePort |
 | `docs/` | [`COMPARISON.md`](docs/COMPARISON.md), [`RELEASING.md`](docs/RELEASING.md) |
 
 How it fits together: a client asks the web app for a short-lived signed **ticket** using its API token,
@@ -82,14 +83,33 @@ await tunnel.close();
 
 Failures are `ExposePortError` with a stable `.code` (`unauthorized`, `name_taken`, `tunnel_limit`, ...).
 
-## MCP server (AI agents)
+## AI agents: MCP server and agent skill
+
+MCP server (`@exposeport/mcp`, Node 22+). Sign in once with `npx -y @exposeport/cli login` (or set
+`EXPOSEPORT_TOKEN` in `env` instead):
 
 ```json
-{ "mcpServers": { "exposeport": { "command": "exposeport-mcp", "env": { "EXPOSEPORT_TOKEN": "xp_..." } } } }
+{ "mcpServers": { "exposeport": { "command": "npx", "args": ["-y", "@exposeport/mcp"] } } }
 ```
+
+Snippets for Claude Code, Codex, Cursor, VS Code and OpenCode, plus a copyable agent prompt, live on
+`https://exposeport.com/dashboard` under **Use with AI agents**.
 
 Typical agent flow for a webhook test: `start_tunnel({ port })`, give the returned URL to the external
 service, trigger the event, then `list_tunnels` to see the requests that arrived, then `stop_tunnel`.
+Tunnels started over MCP close when the MCP server exits, and `list_tunnels` / `stop_tunnel` only see tunnels
+started by that MCP server process.
+
+### Agent skill (`@exposeport/skill`)
+
+Teaches agents how to use the MCP tools, the CLI, auth and error codes:
+
+```bash
+npx skills add exposeport.com                       # well-known discovery on exposeport.com
+npx skills add scansio/exposeport/packages/skill    # straight from this repo
+# or keep it pinned in package.json:
+npm install -D @exposeport/skill && npx skills sync -y
+```
 
 ## Security model, briefly
 

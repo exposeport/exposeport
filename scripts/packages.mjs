@@ -4,7 +4,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-export const packages = ['protocol', 'exposeport', 'mcp'].map((dir) => {
+export const packages = ['protocol', 'exposeport', 'mcp', 'skill'].map((dir) => {
   const path = join(root, 'packages', dir);
   const manifest = JSON.parse(readFileSync(join(path, 'package.json'), 'utf8'));
   return { dir: path, name: manifest.name, version: manifest.version };

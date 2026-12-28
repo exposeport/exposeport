@@ -78,9 +78,9 @@ export function Card({ title, children, aside }: { title: string; children: Reac
   );
 }
 
-export function Code({ children }: { children: ReactNode }) {
+export function Code({ children, className }: { children: ReactNode; className?: string }) {
   return (
-    <pre className="overflow-x-auto rounded-lg border border-border bg-muted/40 px-4 py-3 font-mono text-[13px] leading-relaxed">
+    <pre className={cn('overflow-x-auto rounded-lg border border-border bg-muted/40 px-4 py-3 font-mono text-[13px] leading-relaxed', className)}>
       <code>{children}</code>
     </pre>
   );

@@ -13,6 +13,7 @@ import { listDomainViews } from '@/lib/domains';
 import {
   AddDomainForm, CreateTokenForm, ReleaseTunnelButton, RemoveDomainButton, ReserveNameForm, RevokeTokenButton, SignOutButton, VerifyDomainButton,
 } from './actions';
+import { AgentSetup } from './agents';
 
 export const metadata: Metadata = { title: 'Dashboard' };
 export const dynamic = 'force-dynamic';
@@ -74,6 +75,7 @@ export default async function DashboardPage() {
           </p>
         )}
 
+        <div id="tunnels" className="scroll-mt-6">
         <Card title="Tunnels" aside={<span className="text-xs text-muted-foreground">{reservedNames.length} of {env.maxReservedNames} reserved names</span>}>
           <div className="mb-5 space-y-2 border-b border-border pb-5">
             <p className="text-sm text-muted-foreground">
@@ -83,7 +85,9 @@ export default async function DashboardPage() {
           </div>
           {tunnels.length === 0 ? (
             <div className="space-y-3 text-sm">
-              <p className="text-muted-foreground">No tunnels yet. Create a token below, then run:</p>
+              <p className="text-muted-foreground">
+              No tunnels yet. Sign in with the CLI or <Link href="#agents" className="underline underline-offset-2">let an AI agent start one</Link>:
+            </p>
               <Code>npm install -g @exposeport/cli{'\n'}exposeport login{'\n'}exposeport http 3000 --name my-app</Code>
             </div>
           ) : (
@@ -111,6 +115,7 @@ export default async function DashboardPage() {
             </ul>
           )}
         </Card>
+        </div>
 
         <Card title="Custom domains" aside={<span className="text-xs text-muted-foreground">{domains.length} of {env.maxCustomDomains}</span>}>
           <p className="mb-4 text-sm text-muted-foreground">
@@ -165,6 +170,12 @@ export default async function DashboardPage() {
             </ul>
           )}
         </Card>
+
+        <div id="agents" className="scroll-mt-6">
+          <Card title="Use with AI agents (MCP and skills)">
+            <AgentSetup />
+          </Card>
+        </div>
 
         <Card title="API tokens">
           <p className="mb-4 text-sm text-muted-foreground">

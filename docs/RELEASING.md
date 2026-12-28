@@ -1,20 +1,26 @@
 # Releasing
 
-One version covers the three npm packages (`@exposeport/protocol`, `@exposeport/cli`, `@exposeport/mcp`) and the
-standalone CLI binaries.
+One version covers the four npm packages (`@exposeport/protocol`, `@exposeport/cli`, `@exposeport/mcp`,
+`@exposeport/skill`) and the standalone CLI binaries.
 
 ## Every release
 
 ```bash
-pnpm release:version 0.2.2          # sets the version in all three packages
+pnpm release:version 0.2.2          # sets the version in all four packages
 git commit -am "chore: release 0.2.2" && git push
 git tag v0.2.2 && git push origin v0.2.2
 ```
 
-The tag starts `.github/workflows/release.yml`: CI, packing, binaries for six platforms, a start-up check on
-Linux, macOS and Windows, a GitHub release with `SHA256SUMS`, and last the npm packages if publishing is
-switched on (repository variable `NPM_PUBLISH` set to `true`). A version with a suffix (`0.2.2-rc.1`) becomes
-a pre-release and gets the npm tag `next`.
+The tag starts `.github/workflows/release.yml`: CI, packing, and — if publishing is switched on (repository
+variable `NPM_PUBLISH` set to `true`) — the npm packages publish from Ubuntu right after CI. In parallel, six
+platform binaries build (macOS ones need a macOS runner) and are smoke-tested before a GitHub release with
+`SHA256SUMS` is created. npm therefore never waits on macOS runner capacity. A version with a suffix
+(`0.2.2-rc.1`) becomes a pre-release and gets the npm tag `next`.
+
+`packages/skill/skills/exposeport/SKILL.md` is also served by the web app at
+`/.well-known/agent-skills/exposeport/SKILL.md` (for `npx skills add exposeport.com`). After editing it, run
+`node scripts/build-skill-content.mjs` to regenerate `apps/web/src/lib/agent-skill.ts`; a test fails if they
+drift.
 
 To rehearse without releasing anything, start the workflow by hand from the Actions tab. Locally:
 
@@ -33,7 +39,11 @@ If publishing fails half-way, run the failed job again: versions already on npm 
   stored in GitHub.
 - `scripts/publish-npm.mjs` publishes `release/npm/*.tgz` in dependency order and skips versions already on npm.
 - When adding a trusted publisher on npm for a new package, it must complete its first real CI publish within
-  2 days or the configuration expires. Once validated, it stays valid.
+  2 days or the configuration expires. Once validated, it stays valid. npm only lets you configure a trusted
+  publisher on a package that already exists: publish the first version of a new package once by hand
+  (`npm publish --access public` with 2FA), run
+  `npm trust github @exposeport/<pkg> --repo scansio/exposeport --file release.yml --allow-publish --allow-stage-publish`, then cut a
+  new patch release right away so CI validates OIDC within minutes.
 
 ## Limits to know about
 

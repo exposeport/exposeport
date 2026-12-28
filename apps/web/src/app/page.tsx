@@ -4,7 +4,7 @@ import { buttonClass, Code, FASTHOTSPOT_URL, Footer, ghostButtonClass, Header } 
 const FEATURES = [
   ['Webhooks that reach your laptop', 'Point Stripe, Paystack, GitHub or any provider at a stable HTTPS URL and debug the handler on localhost.'],
   ['Names you keep', 'Pick a name once and it stays yours between sessions, so you never re-register a webhook URL.'],
-  ['Built for agents', 'An MCP server lets coding agents open a tunnel, run a webhook test and close it again.'],
+  ['Built for agents', 'An MCP server and an agent skill let coding agents open tunnels, run webhook tests and close them again.'],
   ['Reconnects by itself', 'Wi-Fi drops and laptop sleeps are handled. The tunnel comes back at the same address.'],
   ['Embeddable', 'A typed JavaScript SDK today. The wire protocol is documented so other languages can follow.'],
   ['Clear failures', 'Every error has a code and a plain explanation, in the CLI and on the public URL.'],
@@ -68,6 +68,34 @@ console.log(tunnel.url); // https://my-app.exposeport.com
 tunnel.on('request', (r) => console.log(r.method, r.path, r.status));
 await tunnel.close();`}
             </Code>
+          </div>
+        </section>
+
+        <section className="pb-16">
+          <h2 className="text-2xl font-semibold tracking-tight">With AI agents</h2>
+          <p className="mt-2 max-w-2xl text-muted-foreground">
+            Connect ExposePort as an MCP server, or install the agent skill so your agent already knows the
+            tools, CLI and error codes. Config snippets for Claude Code, Codex, Cursor, VS Code and OpenCode are
+            on the dashboard.
+          </p>
+          <div className="mt-5 grid gap-5 md:grid-cols-2">
+            <div className="space-y-2">
+              <h3 className="text-sm font-medium">MCP server (<code className="font-mono">@exposeport/mcp</code>)</h3>
+              <Code>{`{ "mcpServers": { "exposeport": { "command": "npx", "args": ["-y", "@exposeport/mcp"] } } }`}</Code>
+              <p className="text-xs text-muted-foreground">
+                Sign in once with <code className="font-mono">npx -y @exposeport/cli login</code> (or set{' '}
+                <code className="font-mono">EXPOSEPORT_TOKEN</code>). Needs Node.js 22+.
+              </p>
+            </div>
+            <div className="space-y-2">
+              <h3 className="text-sm font-medium">Agent skill (<code className="font-mono">@exposeport/skill</code>)</h3>
+              <Code>npx skills add exposeport.com</Code>
+              <p className="text-xs text-muted-foreground">
+                Works with Claude Code, Codex, Cursor, OpenCode and more via{' '}
+                <a className="underline underline-offset-2 hover:text-foreground" href="https://github.com/vercel-labs/skills" target="_blank" rel="noreferrer">skills</a>.
+                Or keep it in dependencies: <code className="font-mono">npm install -D @exposeport/skill</code>.
+              </p>
+            </div>
           </div>
         </section>
 

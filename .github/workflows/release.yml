@@ -95,21 +95,26 @@ jobs:
 
   npm:
     # Publishes to npm via trusted publishing when the repository variable NPM_PUBLISH is `true` (docs/RELEASING.md).
+    # npm packages are pure JS, so they are packed, smoked and published on Ubuntu right after `ci` instead of
+    # waiting on macOS binary builds (macOS runner queues must never block an npm release).
     if: github.event_name == 'push' && vars.NPM_PUBLISH == 'true'
-    needs: github-release
+    needs: ci
     runs-on: ubuntu-latest
     permissions:
       contents: read
       id-token: write # npm trusted publishing: no stored token
     steps:
       - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 24
+          cache: pnpm
           registry-url: https://registry.npmjs.org
-      - uses: actions/download-artifact@v4
-        with:
-          name: release
-          path: release
+      - run: pnpm install --frozen-lockfile
+      - run: node scripts/check-tag.mjs
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+      - run: pnpm release:pack
       - run: npm install -g npm@11
       - run: node scripts/publish-npm.mjs

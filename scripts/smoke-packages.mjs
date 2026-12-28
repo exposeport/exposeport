@@ -1,6 +1,6 @@
 // Installs the packed tarballs with npm in an empty directory, as a user would get them, and starts each.
 import { execFileSync, spawn } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { packages, releaseVersion, root, tarballName } from './packages.mjs';
@@ -29,6 +29,15 @@ try {
 
   const tools = await mcpTools(bin('exposeport-mcp'));
   assert(tools.join() === 'list_tunnels,start_tunnel,stop_tunnel', `the MCP server lists its tools: ${tools.join(', ')}`);
+
+  const skillDir = join(dir, 'node_modules', '@exposeport', 'skill');
+  const skillMd = readFileSync(join(skillDir, 'skills', 'exposeport', 'SKILL.md'), 'utf8');
+  assert(
+    existsSync(join(skillDir, 'LICENSE')) &&
+      /^name: exposeport$/m.test(skillMd) &&
+      JSON.parse(readFileSync(join(skillDir, 'package.json'), 'utf8')).version === version,
+    '@exposeport/skill ships skills/exposeport/SKILL.md and LICENSE at the release version',
+  );
 } finally {
   rmSync(dir, { recursive: true, force: true });
 }

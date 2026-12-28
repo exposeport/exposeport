@@ -7,6 +7,7 @@ COPY package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.base.json ./
 COPY packages/protocol/package.json packages/protocol/
 COPY packages/exposeport/package.json packages/exposeport/
 COPY packages/mcp/package.json packages/mcp/
+COPY packages/skill/package.json packages/skill/
 COPY apps/relay/package.json apps/relay/
 COPY apps/web/package.json apps/web/
 RUN pnpm install --frozen-lockfile --filter "@exposeport/web..."
