@@ -1,6 +1,6 @@
 {
   "name": "@exposeport/cli",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "description": "Expose a local HTTP service on a public HTTPS URL. CLI and TypeScript SDK for ExposePort.",
   "license": "MIT",
   "homepage": "https://exposeport.com",

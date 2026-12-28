@@ -1,6 +1,6 @@
 {
   "name": "@exposeport/skill",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "description": "Agent skill that teaches AI coding agents to expose local ports and test webhooks with ExposePort",
   "license": "MIT",
   "homepage": "https://exposeport.com",
