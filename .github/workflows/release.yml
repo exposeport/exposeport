@@ -63,7 +63,8 @@ jobs:
         run: |
           cd release/binaries
           case "$TARGET" in
-            win-*) unzip -q exposeport-*-"$TARGET".zip ;;
+            # Git Bash on Windows has no `unzip`; System32 tar.exe is bsdtar and reads .zip.
+            win-*) /c/Windows/System32/tar.exe -xf exposeport-*-"$TARGET".zip ;;
             *) tar -xzf exposeport-*-"$TARGET".tar.gz ;;
           esac
           case "$TARGET" in
