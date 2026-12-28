@@ -1,0 +1,16 @@
+# Local development Postgres only. Port 5446 is deliberate: Fasthotspot's dev database uses 5444.
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:5446:5432"
+    environment:
+      POSTGRES_USER: exposeport
+      POSTGRES_PASSWORD: exposeport
+      POSTGRES_DB: exposeport
+    volumes:
+      - exposeport_dev_pg:/var/lib/postgresql/data
+
+volumes:
+  exposeport_dev_pg:

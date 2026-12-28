@@ -1,0 +1,114 @@
+# Push a tag `v<version>` to release. See docs/RELEASING.md.
+# Started by hand (Run workflow) it does everything except creating the release and publishing.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+
+  build:
+    needs: ci
+    # A Mac can build for every platform; the macOS binaries need its codesign.
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - if: github.event_name == 'push'
+        run: node scripts/check-tag.mjs
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+      - run: pnpm release:pack
+      - run: pnpm release:binaries
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release
+          path: release
+          if-no-files-found: error
+
+  smoke:
+    needs: build
+    strategy:
+      matrix:
+        include:
+          - { os: ubuntu-latest, target: linux-x64 }
+          - { os: ubuntu-24.04-arm, target: linux-arm64 }
+          - { os: macos-latest, target: darwin-arm64 }
+          - { os: macos-15-intel, target: darwin-x64 }
+          - { os: windows-latest, target: win-x64 }
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: release
+          path: release
+      - name: Start the binary
+        env:
+          TARGET: ${{ matrix.target }}
+        run: |
+          cd release/binaries
+          case "$TARGET" in
+            win-*) unzip -q exposeport-*-"$TARGET".zip ;;
+            *) tar -xzf exposeport-*-"$TARGET".tar.gz ;;
+          esac
+          case "$TARGET" in
+            # The runner has many libraries that users' machines lack, so start it on a bare system.
+            linux-*) version=$(docker run --rm -v "$PWD:/b:ro" debian:stable-slim /b/exposeport --version) ;;
+            *) version=$(./exposeport --version | tr -d '\r') ;;
+          esac
+          echo "$version"
+          ls exposeport-"$version"-"$TARGET".*
+
+  github-release:
+    if: github.event_name == 'push'
+    needs: smoke
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: release
+          path: release
+      - run: |
+          case "$TAG" in *-*) pre=--prerelease ;; *) pre= ;; esac
+          gh release create "$TAG" release/binaries/* --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes $pre
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+
+  npm:
+    # Publishes to npm via trusted publishing when the repository variable NPM_PUBLISH is `true` (docs/RELEASING.md).
+    if: github.event_name == 'push' && vars.NPM_PUBLISH == 'true'
+    needs: github-release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # npm trusted publishing: no stored token
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      - uses: actions/download-artifact@v4
+        with:
+          name: release
+          path: release
+      - run: npm install -g npm@11
+      - run: node scripts/publish-npm.mjs

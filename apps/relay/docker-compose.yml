@@ -1,0 +1,67 @@
+# ExposePort relay Compose deployment (compose path: apps/relay/docker-compose.yml).
+#
+# Networking:
+#   - No published host ports and no UDP. The relay is reached only through Traefik on 443, so it
+#     cannot collide with anything else on the host.
+#   - 8080 is the public listener Traefik routes to. 8081 is the private management API: it has no
+#     Traefik router and no published port, and must stay that way. The web app reaches it over the
+#     Docker network at http://exposeport-relay:8081 with RELAY_MGMT_TOKEN.
+#
+# Assumes an external Docker network (dokploy-network by default) and Traefik v3 with a certificate
+# resolver named "cloudflare" using the DNS-01 challenge. Adjust network and certresolver for your host.
+services:
+  relay:
+    build:
+      context: ../..
+      dockerfile: apps/relay/Dockerfile
+    restart: unless-stopped
+    environment:
+      TUNNEL_BASE_DOMAIN: "${TUNNEL_BASE_DOMAIN:-exposeport.com}"
+      APP_ORIGIN: "${APP_ORIGIN:-https://exposeport.com}"
+      PUBLIC_SCHEME: "https"
+      TICKET_PUBLIC_KEY: "${TICKET_PUBLIC_KEY:?set TICKET_PUBLIC_KEY}"
+      RELAY_MGMT_TOKEN: "${RELAY_MGMT_TOKEN:?set RELAY_MGMT_TOKEN}"
+      RELAY_PUBLIC_PORT: "8080"
+      RELAY_MGMT_PORT: "8081"
+      RELAY_TRUST_PROXY: "on"
+      RELAY_INTERSTITIAL: "${RELAY_INTERSTITIAL:-off}"
+    expose:
+      - "8080"
+      - "8081"
+    networks:
+      dokploy-network:
+        aliases:
+          - exposeport-relay
+    # Resource ceilings so a relay container cannot starve other workloads on the host.
+    mem_limit: 512m
+    cpus: 1.0
+    pids_limit: 256
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=dokploy-network
+      - traefik.http.services.exposeport-relay.loadbalancer.server.port=8080
+      # Every single-label subdomain. Explicit low priority so the web app's exact Host rules
+      # (exposeport.com, www.exposeport.com) always win.
+      - traefik.http.routers.exposeport-relay.rule=HostRegexp(`^[a-z0-9-]+\.exposeport\.com$`)
+      - traefik.http.routers.exposeport-relay.priority=1
+      - traefik.http.routers.exposeport-relay.entrypoints=websecure
+      - traefik.http.routers.exposeport-relay.service=exposeport-relay
+      - traefik.http.routers.exposeport-relay.tls=true
+      - traefik.http.routers.exposeport-relay.tls.certresolver=cloudflare
+      - traefik.http.routers.exposeport-relay.tls.domains[0].main=exposeport.com
+      - traefik.http.routers.exposeport-relay.tls.domains[0].sans=*.exposeport.com
+      # Plain HTTP only redirects to HTTPS.
+      - traefik.http.routers.exposeport-relay-http.rule=HostRegexp(`^[a-z0-9-]+\.exposeport\.com$`)
+      - traefik.http.routers.exposeport-relay-http.priority=1
+      - traefik.http.routers.exposeport-relay-http.entrypoints=web
+      - traefik.http.routers.exposeport-relay-http.middlewares=exposeport-https
+      - traefik.http.routers.exposeport-relay-http.service=exposeport-relay
+      - traefik.http.middlewares.exposeport-https.redirectscheme.scheme=https
+      - traefik.http.middlewares.exposeport-https.redirectscheme.permanent=true
+
+networks:
+  dokploy-network:
+    external: true

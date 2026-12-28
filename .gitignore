@@ -1,0 +1,15 @@
+node_modules
+dist
+release
+.next
+*.log
+.env
+.env.local
+.env.*.local
+*.tsbuildinfo
+.DS_Store
+
+# Internal docs live in a separate private repository (scansio/exposeport-ops)
+docs/DEPLOY.md
+docs/LIMITS.md
+docs/SDK_PLAN.md

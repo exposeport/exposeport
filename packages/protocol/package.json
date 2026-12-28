@@ -1,0 +1,42 @@
+{
+  "name": "@exposeport/protocol",
+  "version": "0.2.2",
+  "description": "ExposePort wire protocol: frames, tickets and tunnel-name rules",
+  "license": "MIT",
+  "homepage": "https://exposeport.com",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/scansio/exposeport.git",
+    "directory": "packages/protocol"
+  },
+  "keywords": [
+    "exposeport",
+    "tunnel",
+    "protocol"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "CONTRACT.md",
+    "!dist/**/*.map"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

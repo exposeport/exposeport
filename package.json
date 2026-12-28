@@ -1,0 +1,31 @@
+{
+  "name": "exposeport-monorepo",
+  "private": true,
+  "license": "MIT",
+  "version": "0.0.0",
+  "packageManager": "pnpm@12.21.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "pnpm -r build",
+    "build:libs": "pnpm -r --filter \"!@exposeport/web\" build",
+    "test": "pnpm build:libs && pnpm -r test",
+    "typecheck": "pnpm build:libs && pnpm -r typecheck",
+    "lint": "pnpm -r lint",
+    "dev:db": "docker compose -f docker-compose.dev.yml up -d",
+    "dev:web": "pnpm --filter @exposeport/web dev",
+    "dev:relay": "pnpm --filter @exposeport/relay dev",
+    "release:version": "node scripts/set-version.mjs",
+    "release:pack": "node scripts/pack.mjs && node scripts/smoke-packages.mjs",
+    "release:binaries": "node scripts/build-binaries.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "esbuild": "^0.28.2",
+    "postject": "1.0.0-alpha.6",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
+  }
+}

@@ -1,0 +1,49 @@
+{
+  "name": "@exposeport/mcp",
+  "version": "0.2.2",
+  "description": "MCP server that lets AI agents open and manage ExposePort tunnels",
+  "license": "MIT",
+  "homepage": "https://exposeport.com",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/scansio/exposeport.git",
+    "directory": "packages/mcp"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "tunnel",
+    "webhook",
+    "exposeport"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "type": "module",
+  "bin": {
+    "exposeport-mcp": "./dist/server.js"
+  },
+  "main": "./dist/tools.js",
+  "types": "./dist/tools.d.ts",
+  "files": [
+    "dist",
+    "!dist/**/*.map"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@exposeport/cli": "workspace:*",
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@exposeport/protocol": "workspace:*",
+    "@exposeport/relay": "workspace:*"
+  }
+}

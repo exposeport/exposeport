@@ -1,0 +1,55 @@
+{
+  "name": "@exposeport/cli",
+  "version": "0.2.2",
+  "description": "Expose a local HTTP service on a public HTTPS URL. CLI and TypeScript SDK for ExposePort.",
+  "license": "MIT",
+  "homepage": "https://exposeport.com",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/scansio/exposeport.git",
+    "directory": "packages/exposeport"
+  },
+  "keywords": [
+    "tunnel",
+    "localhost",
+    "webhook",
+    "https",
+    "cli",
+    "exposeport"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "bin": {
+    "exposeport": "./dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "!dist/**/*.map"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@exposeport/protocol": "workspace:*",
+    "ws": "^8.23.4"
+  },
+  "devDependencies": {
+    "@exposeport/relay": "workspace:*",
+    "@types/ws": "^8.18.1"
+  }
+}
