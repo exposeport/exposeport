@@ -11,11 +11,13 @@ import {
   FEATURES_HEADER,
   FINAL_CLOSE_CODES,
   CloseCode,
+  CONNECTION_HIGH_WATER_MARK,
   FrameType,
   parseRequestHead,
   parseWindow,
   pumpSocket,
   ReceiveWindow,
+  SendGate,
   SendWindow,
   stripHopByHop,
   SUBPROTOCOL,
@@ -108,6 +110,9 @@ class TunnelImpl extends EventEmitter implements Tunnel {
   name = '';
   online = false;
   private ws: WebSocket | null = null;
+  private readonly sendGate = new SendGate(
+    () => this.ws !== null && this.ws.readyState === WebSocket.OPEN && this.ws.bufferedAmount >= CONNECTION_HIGH_WATER_MARK,
+  );
   private streams = new Map<number, LocalStream>();
   private stopped = false;
   private attempt = 0;
@@ -269,6 +274,7 @@ class TunnelImpl extends EventEmitter implements Tunnel {
     if (this.refreshTimer) clearTimeout(this.refreshTimer);
     if (this.silenceTimer) clearTimeout(this.silenceTimer);
     this.refreshTimer = this.silenceTimer = null;
+    this.sendGate.drain(true);
     for (const stream of [...this.streams.values()]) {
       stream.done = true;
       if (stream.recording && !stream.reported) {
@@ -311,7 +317,9 @@ class TunnelImpl extends EventEmitter implements Tunnel {
   // ── streams ────────────────────────────────────────────────────────────────
 
   private sendFrame(frame: Uint8Array): void {
-    if (this.ws?.readyState === WebSocket.OPEN) this.ws.send(frame, { binary: true });
+    if (this.ws?.readyState === WebSocket.OPEN) {
+      this.ws.send(frame, { binary: true }, () => this.sendGate.drain());
+    }
   }
 
   private endStream(stream: LocalStream, status: number): void {
@@ -411,7 +419,7 @@ class TunnelImpl extends EventEmitter implements Tunnel {
         { ...head, headers: forwarded },
         { host: this.options.host, port: this.options.port },
       ),
-      send: new SendWindow((chunk) => this.sendFrame(encodeFrame(FrameType.DATA, id, chunk))),
+      send: new SendWindow((chunk) => this.sendFrame(encodeFrame(FrameType.DATA, id, chunk)), this.sendGate),
       recv: new ReceiveWindow((credit) => this.sendFrame(encodeWindow(id, credit))),
       startedAt: Date.now(),
       method: head.method,

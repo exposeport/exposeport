@@ -151,8 +151,9 @@ credit.
 
 ## 5. Staying online
 
-- **Heartbeat.** The relay sends WebSocket pings every 20 seconds and drops a connection that misses one.
-  Clients answer pings (most libraries do) and should treat 70 seconds of silence as a dead connection.
+- **Heartbeat.** The relay sends WebSocket pings every 20 seconds, counts any incoming frame or pong as
+  liveness, and drops a connection after 3 consecutive missed pings. Clients answer pings (most libraries
+  do) and should treat 70 seconds of silence as a dead connection.
 - **Ticket refresh.** Every 10 minutes, get a new ticket for the same `name` and send `refresh`. A
   connection with no accepted refresh for 30 minutes is closed with 4002. If the control plane is briefly
   unreachable, keep the tunnel up and try again at the next interval. If it answers with a non-retryable

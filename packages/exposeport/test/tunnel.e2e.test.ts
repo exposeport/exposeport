@@ -5,6 +5,8 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import WebSocket, { WebSocketServer } from 'ws';
 import {
   CONNECT_PATH,
+  encodeJsonFrame,
+  FrameType,
   generateTicketKeyPair,
   loadTicketPrivateKey,
   loadTicketPublicKey,
@@ -562,6 +564,44 @@ describe('revocation and ticket refresh', () => {
     expect(first.json.users[0]).toMatchObject({ userId: 'alice', requests: 1, bytesIn: 5 });
     expect(first.json.users[0].bytesOut).toBeGreaterThan(0);
     expect((await mgmt('/internal/usage/drain', { method: 'POST' })).json.users).toEqual([]);
+  });
+});
+
+describe('heartbeat liveness', () => {
+  it('treats incoming frames as alive and drops only after 3 consecutive missed pings', async () => {
+    const ws = new WebSocket(`ws://127.0.0.1:${publicPort}${CONNECT_PATH}`, [SUBPROTOCOL], {
+      headers: { authorization: `Bearer ${ticketFor('alice', 'heartbeat')}` },
+      autoPong: false,
+    });
+    await new Promise<void>((resolve, reject) => {
+      ws.once('open', () => resolve());
+      ws.once('error', reject);
+    });
+    const closed = new Promise<{ code: number; reason: string }>((resolve) =>
+      ws.once('close', (code, reason) => resolve({ code, reason: reason.toString() })),
+    );
+
+    // Wait for `ready` so the session is registered.
+    await until(() => relay.sessions().length === 1);
+
+    // Miss two pings, then send a binary frame (no pong): liveness must reset.
+    relay.sweep();
+    relay.sweep();
+    relay.sweep();
+    expect(relay.sessions()).toHaveLength(1);
+
+    ws.send(encodeJsonFrame(FrameType.RESET, 999, { code: 'client_aborted', message: 'gone' }), { binary: true });
+    await new Promise((resolve) => setTimeout(resolve, 25));
+
+    // A full new window of missed pings is allowed before the relay drops the socket.
+    relay.sweep(); // sets alive = false, missedPings = 0
+    relay.sweep(); // missedPings = 1
+    relay.sweep(); // missedPings = 2
+    expect(relay.sessions()).toHaveLength(1);
+
+    relay.sweep(); // missedPings = 3 -> close
+    expect(await closed).toEqual({ code: 1011, reason: 'no heartbeat' });
+    expect(relay.sessions()).toHaveLength(0);
   });
 });
 

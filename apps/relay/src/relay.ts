@@ -15,6 +15,7 @@ import {
   checkTunnelName,
   CloseCode,
   CONNECT_PATH,
+  CONNECTION_HIGH_WATER_MARK,
   decodeFrame,
   encodeFrame,
   encodeJsonFrame,
@@ -29,6 +30,7 @@ import {
   ProtocolError,
   pumpSocket,
   ReceiveWindow,
+  SendGate,
   SendWindow,
   stripHopByHop,
   SUBPROTOCOL,
@@ -91,12 +93,14 @@ interface Session {
   /** Verified custom domains currently routed to this tunnel. */
   hosts: string[];
   ws: WebSocket;
+  sendGate: SendGate;
   /** The client announced WebSocket passthrough. */
   webSockets: boolean;
   connectedAt: number;
   lastRefreshAt: number;
   ticketExp: number;
   alive: boolean;
+  missedPings: number;
   streams: Map<number, Stream>;
   nextStreamId: number;
   requests: number;
@@ -142,6 +146,8 @@ export interface Relay {
 const MAX_CONTROL_MESSAGE = 4096;
 const MAX_MESSAGE_BYTES = 1024 * 1024;
 const REFUSED_SOCKET_LINGER_MS = 30_000;
+/** Consecutive missed pings before dropping an idle connection (~60-80 s at the default 20 s interval). */
+const MAX_MISSED_PINGS = 3;
 
 /** What a client is told when the control plane closes its tunnel, by the `reason` given to /internal/kill. */
 const KILL_NOTICES: Record<string, { error: ErrorCode; message: string }> = {
@@ -220,7 +226,9 @@ export function createRelay(config: RelayConfig, log: RelayLogger = () => {}): R
   }
 
   function sendFrame(session: Session, frame: Uint8Array): void {
-    if (session.ws.readyState === session.ws.OPEN) session.ws.send(frame, { binary: true });
+    if (session.ws.readyState === session.ws.OPEN) {
+      session.ws.send(frame, { binary: true }, () => session.sendGate.drain());
+    }
   }
 
   function sendControl(ws: WebSocket, message: ControlMessage): void {
@@ -280,6 +288,7 @@ export function createRelay(config: RelayConfig, log: RelayLogger = () => {}): R
   function closeSession(session: Session, code: number, reason: string): void {
     if (byName.get(session.name) === session) byName.delete(session.name);
     setHosts(session, []);
+    session.sendGate.drain(true);
     for (const stream of [...session.streams.values()]) {
       failStream(session, stream, 502, 'tunnel_disconnected', 'Tunnel disconnected',
         'The tunnel client went away while this request was in flight.');
@@ -408,7 +417,7 @@ export function createRelay(config: RelayConfig, log: RelayLogger = () => {}): R
       target,
       wantsHtml: (req.headers.accept ?? '').includes('text/html'),
       headReceived: false,
-      send: new SendWindow((chunk) => sendFrame(session, encodeFrame(FrameType.DATA, id, chunk))),
+      send: new SendWindow((chunk) => sendFrame(session, encodeFrame(FrameType.DATA, id, chunk)), session.sendGate),
       recv: new ReceiveWindow((credit) => sendFrame(session, encodeWindow(id, credit))),
       headTimer: null,
       idleTimer: null,
@@ -757,11 +766,13 @@ export function createRelay(config: RelayConfig, log: RelayLogger = () => {}): R
       tokenId: ticket.tok,
       hosts: [],
       ws,
+      sendGate: new SendGate(() => ws.readyState === ws.OPEN && ws.bufferedAmount >= CONNECTION_HIGH_WATER_MARK),
       webSockets,
       connectedAt: now,
       lastRefreshAt: now,
       ticketExp: ticket.exp,
       alive: true,
+      missedPings: 0,
       streams: new Map(),
       nextStreamId: 1,
       requests: 0,
@@ -776,8 +787,12 @@ export function createRelay(config: RelayConfig, log: RelayLogger = () => {}): R
 
     ws.on('pong', () => {
       session.alive = true;
+      session.missedPings = 0;
     });
     ws.on('message', (data: RawData, isBinary: boolean) => {
+      // Any incoming frame proves the peer is alive even if a pong is delayed behind queued uploads.
+      session.alive = true;
+      session.missedPings = 0;
       try {
         const bytes = Array.isArray(data) ? Buffer.concat(data) : data instanceof ArrayBuffer ? new Uint8Array(data) : data;
         if (isBinary) handleFrame(session, bytes);
@@ -809,10 +824,14 @@ export function createRelay(config: RelayConfig, log: RelayLogger = () => {}): R
         continue;
       }
       if (!session.alive) {
-        log('session_dead', { name: session.name, sessionId: session.id });
-        closeSession(session, 1011, 'no heartbeat');
-        session.ws.terminate();
-        continue;
+        if (++session.missedPings >= MAX_MISSED_PINGS) {
+          log('session_dead', { name: session.name, sessionId: session.id });
+          closeSession(session, 1011, 'no heartbeat');
+          session.ws.terminate();
+          continue;
+        }
+      } else {
+        session.missedPings = 0;
       }
       session.alive = false;
       session.ws.ping();

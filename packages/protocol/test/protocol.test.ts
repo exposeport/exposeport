@@ -18,6 +18,7 @@ import {
   parseWindow,
   ProtocolError,
   ReceiveWindow,
+  SendGate,
   SendWindow,
   signTicket,
   checkCustomHostname,
@@ -114,6 +115,50 @@ describe('flow control', () => {
     expect(grants).toEqual([]);
     window.consumed(INITIAL_WINDOW / 4);
     expect(grants).toEqual([INITIAL_WINDOW / 4 + 10]);
+  });
+
+  it('pauses sends while the shared SendGate is congested and wakes waiters FIFO', async () => {
+    let congested = true;
+    const gate = new SendGate(() => congested);
+    const order: string[] = [];
+    const a = new SendWindow((chunk) => order.push(`a:${chunk.length}`), gate);
+    const b = new SendWindow((chunk) => order.push(`b:${chunk.length}`), gate);
+
+    const wa = a.write(new Uint8Array(10));
+    const wb = b.write(new Uint8Array(20));
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    expect(order).toEqual([]);
+
+    congested = false;
+    gate.drain();
+    await Promise.all([wa, wb]);
+    expect(order).toEqual(['a:10', 'b:20']);
+  });
+
+  it('cancels a write blocked on a congested SendGate when the stream closes', async () => {
+    let congested = true;
+    const gate = new SendGate(() => congested);
+    const sent: number[] = [];
+    const a = new SendWindow((chunk) => sent.push(chunk.length), gate);
+    const b = new SendWindow((chunk) => sent.push(chunk.length), gate);
+
+    const wa = a.write(new Uint8Array(10));
+    const wb = b.write(new Uint8Array(20));
+    a.close(new Error('reset'));
+    await expect(wa).rejects.toThrow('reset');
+
+    congested = false;
+    gate.drain();
+    await wb;
+    expect(sent).toEqual([20]);
+  });
+
+  it('wakes all blocked waiters when closing a SendGate', async () => {
+    const gate = new SendGate(() => true);
+    const w1 = gate.wait()!;
+    const w2 = gate.wait()!;
+    gate.drain(true);
+    await Promise.all([w1, w2]);
   });
 });
 

@@ -3,6 +3,62 @@ import { INITIAL_WINDOW, MAX_DATA_FRAME } from './constants.js';
 import { ProtocolError } from './frames.js';
 
 /**
+ * Per-connection WebSocket send-buffer threshold (bytes) at which DATA frames pause so control
+ * frames (`pong`, `HEAD`, `RESET`, `WINDOW`) are not buried behind megabytes of queued payloads.
+ */
+export const CONNECTION_HIGH_WATER_MARK = 512 * 1024;
+
+/**
+ * Shared connection-level backpressure gate so many concurrent streams cannot flood a single
+ * WebSocket send buffer ahead of control frames.
+ *
+ * Wakes waiting streams in FIFO order once the connection drops below its high-water mark.
+ */
+export class SendGate {
+  private waiters: { wake: () => void; active: boolean }[] = [];
+
+  constructor(private readonly isCongested: () => boolean) {}
+
+  /** Returns a promise that resolves when the connection has room, or `undefined` if it already does. */
+  wait(onCancel?: (cancel: () => void) => void): Promise<void> | undefined {
+    if (!this.isCongested()) return undefined;
+    return new Promise<void>((resolve) => {
+      const entry = {
+        active: true,
+        wake: () => {
+          if (!entry.active) return;
+          entry.active = false;
+          resolve();
+        },
+      };
+      this.waiters.push(entry);
+      onCancel?.(() => {
+        if (!entry.active) return;
+        entry.active = false;
+        const idx = this.waiters.indexOf(entry);
+        if (idx !== -1) this.waiters.splice(idx, 1);
+        resolve();
+      });
+    });
+  }
+
+  /** Wakes the next waiter if the connection has room, or all waiters when `closing` is true. */
+  drain(closing = false): void {
+    if (closing) {
+      const waiters = this.waiters.splice(0);
+      for (const waiter of waiters) waiter.wake();
+      return;
+    }
+    while (this.waiters.length > 0 && !this.isCongested()) {
+      const next = this.waiters.shift()!;
+      if (!next.active) continue;
+      next.wake();
+      return;
+    }
+  }
+}
+
+/**
  * Sender side of credit-based flow control for one stream direction.
  *
  * A sender may only put `window` more DATA bytes on the wire. Each WINDOW frame from the peer adds credit.
@@ -11,9 +67,13 @@ import { ProtocolError } from './frames.js';
 export class SendWindow {
   private window = INITIAL_WINDOW;
   private waiters: (() => void)[] = [];
+  private closeWaiters: (() => void)[] = [];
   private closed: Error | null = null;
 
-  constructor(private readonly send: (chunk: Uint8Array) => void) {}
+  constructor(
+    private readonly send: (chunk: Uint8Array) => void,
+    private readonly gate?: SendGate,
+  ) {}
 
   addCredit(credit: number): void {
     this.window += credit;
@@ -27,8 +87,12 @@ export class SendWindow {
   close(reason: Error): void {
     this.closed = reason;
     const waiters = this.waiters;
+    const closeWaiters = this.closeWaiters;
     this.waiters = [];
+    this.closeWaiters = [];
     for (const wake of waiters) wake();
+    for (const wake of closeWaiters) wake();
+    this.gate?.drain();
   }
 
   async write(data: Uint8Array): Promise<void> {
@@ -39,9 +103,23 @@ export class SendWindow {
         await new Promise<void>((resolve) => this.waiters.push(resolve));
         continue;
       }
+      if (this.gate) {
+        let cancel: (() => void) | undefined;
+        const waiting = this.gate.wait((fn) => { cancel = fn; });
+        if (waiting) {
+          if (cancel) this.closeWaiters.push(cancel);
+          await waiting;
+          if (cancel) {
+            const idx = this.closeWaiters.indexOf(cancel);
+            if (idx !== -1) this.closeWaiters.splice(idx, 1);
+          }
+          continue;
+        }
+      }
       const size = Math.min(data.length - offset, this.window, MAX_DATA_FRAME);
       this.window -= size;
       this.send(data.subarray(offset, offset + size));
+      this.gate?.drain();
       offset += size;
     }
     if (this.closed) throw this.closed;
