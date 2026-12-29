@@ -180,6 +180,7 @@ beforeEach(async () => {
         method: req.method,
         url: req.url,
         headers: req.headers,
+        rawHeaders: req.rawHeaders,
         bodyLength: body.length,
         bodySha: createHash('sha256').update(body).digest('hex'),
       }));
@@ -859,5 +860,77 @@ describe('request inspector', () => {
     await tunnel.close();
     expect((await pending).status).toBe(502);
     expect(inspector.get(1)).toMatchObject({ status: 502, error: 'the tunnel connection was lost' });
+  });
+});
+
+describe('host header rewriting', () => {
+  it('rewrites Host to <host>:<port> for "rewrite" while preserving X-Forwarded-Host and avoiding duplicates', async () => {
+    const inspector = new Inspector();
+    const tunnel = await connect({
+      port: localPort,
+      host: '127.0.0.1',
+      hostHeader: 'rewrite',
+      name: 'demo',
+      ticketProvider: provider('alice'),
+      inspector,
+    });
+    tunnels.push(tunnel);
+
+    const reply = JSON.parse((await via('demo', '/check')).body.toString());
+    expect(reply.headers.host).toBe(`127.0.0.1:${localPort}`);
+    expect(reply.headers['x-forwarded-host']).toBe(`demo.${BASE}`);
+    const hostNames = (reply.rawHeaders as string[]).filter((h, i) => i % 2 === 0 && h.toLowerCase() === 'host');
+    expect(hostNames).toHaveLength(1);
+
+    await until(() => inspector.list()[0]?.status === 200);
+    const captured = inspector.get(1)!;
+    expect(captured.requestHeaders.filter(([k]) => k.toLowerCase() === 'host')).toEqual([['host', `127.0.0.1:${localPort}`]]);
+  });
+
+  it('uses an explicit Host header value', async () => {
+    const tunnel = await connect({
+      port: localPort,
+      host: '127.0.0.1',
+      hostHeader: 'app.local:8080',
+      name: 'demo',
+      ticketProvider: provider('alice'),
+    });
+    tunnels.push(tunnel);
+
+    const reply = JSON.parse((await via('demo', '/check')).body.toString());
+    expect(reply.headers.host).toBe('app.local:8080');
+    expect(reply.headers['x-forwarded-host']).toBe(`demo.${BASE}`);
+  });
+
+  it('rejects empty or malformed hostHeader values', async () => {
+    for (const bad of ['', '   ', 'bad host', 'good.local\r\nX-Injected: 1']) {
+      await expect(connect({ port: localPort, hostHeader: bad, ticketProvider: provider('alice') }))
+        .rejects.toMatchObject({ code: 'bad_request' });
+    }
+  });
+
+  it('rewrites Host on WebSocket upgrade requests', async () => {
+    const seenHosts: (string | undefined)[] = [];
+    const wss = new WebSocketServer({ server: local });
+    wss.on('connection', (socket, req) => {
+      seenHosts.push(req.headers.host);
+      socket.close();
+    });
+    try {
+      const tunnel = await connect({
+        port: localPort,
+        host: '127.0.0.1',
+        hostHeader: 'rewrite',
+        name: 'demo',
+        ticketProvider: provider('alice'),
+      });
+      tunnels.push(tunnel);
+
+      const ws = new WebSocket(`ws://127.0.0.1:${publicPort}/ws`, { headers: { host: `demo.${BASE}` } });
+      await new Promise<void>((resolve) => ws.once('close', () => resolve()));
+      expect(seenHosts).toEqual([`127.0.0.1:${localPort}`]);
+    } finally {
+      wss.close();
+    }
   });
 });

@@ -34,6 +34,8 @@ export interface ConnectOptions {
   port: number;
   /** Local host to forward to. Default `127.0.0.1`. */
   host?: string;
+  /** Rewrite the HTTP `Host` header sent to the local service (`"rewrite"` uses `<host>:<port>`). */
+  hostHeader?: string;
   /** Tunnel name (`<name>.exposeport.com`). Omit for a random one. */
   name?: string;
   /** API token (`xp_...`). Falls back to the `EXPOSEPORT_TOKEN` environment variable. */
@@ -121,7 +123,11 @@ class TunnelImpl extends EventEmitter implements Tunnel {
   private silenceTimer: NodeJS.Timeout | null = null;
 
   constructor(
-    private readonly options: Required<Pick<ConnectOptions, 'port' | 'host' | 'reconnect'>> & { refreshIntervalMs: number; inspector?: Inspector },
+    private readonly options: Required<Pick<ConnectOptions, 'port' | 'host' | 'reconnect'>> & {
+      refreshIntervalMs: number;
+      hostHeader?: string;
+      inspector?: Inspector;
+    },
     private readonly tickets: TicketProvider,
     private requestedName: string | undefined,
   ) {
@@ -386,7 +392,10 @@ class TunnelImpl extends EventEmitter implements Tunnel {
   private openStream(id: number, payload: Uint8Array): void {
     const head = parseRequestHead(payload);
     const headers: OutgoingHttpHeaders = {};
-    const forwarded = stripHopByHop(head.headers);
+    const rawForwarded = stripHopByHop(head.headers);
+    const forwarded: HeaderList = this.options.hostHeader
+      ? [...rawForwarded.filter(([name]) => name.toLowerCase() !== 'host'), ['host', this.options.hostHeader]]
+      : rawForwarded;
     for (const [name, value] of forwarded) {
       const existing = headers[name];
       if (existing === undefined) headers[name] = value;
@@ -508,6 +517,19 @@ function closeCodeName(code: number): string {
   }
 }
 
+export function resolveHostHeader(value: string | undefined, host: string, port: number): string | undefined {
+  if (value === undefined) return undefined;
+  const trimmed = value.trim();
+  if (!trimmed || /[\s\x00-\x1f\x7f]/.test(trimmed)) {
+    throw new ExposePortError('bad_request', 'hostHeader must be "rewrite" or a valid Host header value');
+  }
+  if (trimmed.toLowerCase() === 'rewrite') {
+    const target = host.includes(':') && !host.startsWith('[') ? `[${host}]` : host;
+    return `${target}:${port}`;
+  }
+  return trimmed;
+}
+
 /**
  * Opens a tunnel from a public URL to a local HTTP port.
  *
@@ -518,6 +540,8 @@ export async function connect(options: ConnectOptions): Promise<Tunnel> {
   if (!Number.isInteger(options.port) || options.port < 1 || options.port > 65535) {
     throw new ExposePortError('bad_request', `port must be an integer between 1 and 65535, got ${options.port}`);
   }
+  const host = options.host ?? '127.0.0.1';
+  const hostHeader = resolveHostHeader(options.hostHeader, host, options.port);
   let tickets = options.ticketProvider;
   if (!tickets) {
     const token = options.token ?? process.env.EXPOSEPORT_TOKEN;
@@ -529,7 +553,8 @@ export async function connect(options: ConnectOptions): Promise<Tunnel> {
   const tunnel = new TunnelImpl(
     {
       port: options.port,
-      host: options.host ?? '127.0.0.1',
+      host,
+      hostHeader,
       reconnect: options.reconnect ?? true,
       inspector: options.inspector,
       refreshIntervalMs: options.refreshIntervalMs ?? TICKET_REFRESH_INTERVAL_MS,

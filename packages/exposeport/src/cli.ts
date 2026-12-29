@@ -17,7 +17,7 @@ import {
   startDeviceLogin,
   whoami,
 } from './api.js';
-import { connect } from './client.js';
+import { connect, resolveHostHeader } from './client.js';
 import { ExposePortError } from './errors.js';
 import { Inspector } from './inspector.js';
 import { clearStore, configPath, readStore, writeStore } from './store.js';
@@ -28,6 +28,7 @@ Usage
   exposeport login [--token <xp_...>]     Sign this machine in (opens the browser)
   exposeport http <port> [--name <name>]  Start a tunnel to http://127.0.0.1:<port>
                          [--host <host>]  Forward to another local host
+                         [--host-header <value>]  Rewrite Host header ("rewrite" uses <host>:<port>)
                          [--inspect]      Show requests in a local web page and replay them
                          [--inspect-port <port>]  Port for that page (default 4040)
   exposeport status                       List your tunnels
@@ -58,7 +59,7 @@ interface Args {
 function parseArgs(argv: string[]): Args {
   const positional: string[] = [];
   const flags = new Map<string, string | true>();
-  const valued = new Set(['name', 'host', 'token', 'api', 'inspect-port']);
+  const valued = new Set(['name', 'host', 'host-header', 'token', 'api', 'inspect-port']);
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i]!;
     if (!arg.startsWith('--')) {
@@ -173,6 +174,9 @@ async function http(apiUrl: string, args: Args): Promise<void> {
   const name = args.flags.get('name');
   const host = args.flags.get('host');
   const localHost = typeof host === 'string' ? host : '127.0.0.1';
+  const hostHeaderFlag = args.flags.get('host-header');
+  const hostHeader = typeof hostHeaderFlag === 'string' ? hostHeaderFlag : undefined;
+  const resolvedHostHeader = resolveHostHeader(hostHeader, localHost, port);
   const token = requireToken();
   const inspect = args.flags.has('inspect') || args.flags.has('inspect-port');
   const inspector = inspect ? await startInspector(args.flags.get('inspect-port')) : undefined;
@@ -180,11 +184,13 @@ async function http(apiUrl: string, args: Args): Promise<void> {
     inspector,
     port,
     host: localHost,
+    hostHeader,
     name: typeof name === 'string' ? name : undefined,
     token,
     apiUrl,
   });
   out(`Tunnel online   ${tunnel.url}  ->  http://${localHost}:${port}`);
+  if (resolvedHostHeader) out(`Host header     ${resolvedHostHeader}`);
   if (inspector) out(`Inspector       ${inspector.url}`);
   out('Press Ctrl+C to stop. The name stays reserved to your account.');
   out();
