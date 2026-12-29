@@ -12,7 +12,7 @@ shows the same table and date.
 | Address | Names the user chooses, kept between sessions | 1 assigned development domain |
 | Session timeout | None | None ("Free endpoints have no timeout") |
 | Browser warning page on HTML | Off by default, can be enabled as an abuse control | Shown on the free tier |
-| HTTP request rate limit | 1,200 per minute per tunnel (internal control) | 4,000 per minute |
+| HTTP request rate limit | 3,000 per minute per tunnel (internal control) | 4,000 per minute |
 
 ## Claims we make
 

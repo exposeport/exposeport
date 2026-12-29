@@ -33,9 +33,10 @@ services:
         aliases:
           - exposeport-relay
     # Resource ceilings so a relay container cannot starve other workloads on the host.
-    mem_limit: 512m
-    cpus: 1.0
-    pids_limit: 256
+    # Sized to match the defaults in apps/relay/src/config.ts (2,000 total streams ≈ 1 GB worst case).
+    mem_limit: 2g
+    cpus: 2.0
+    pids_limit: 512
     read_only: true
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]

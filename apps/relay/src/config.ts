@@ -21,8 +21,8 @@ export interface RelayConfig {
   maxStreamsPerTunnel: number;
   /**
    * Whole-relay cap on requests in flight. Each stream can buffer up to one flow-control window
-   * (256 KB) per direction, so this bounds worst-case memory: 500 streams is about 256 MB, inside the
-   * container's 512 MB limit. Raise the two together.
+   * (256 KB) per direction, so this bounds worst-case memory: 2,000 streams is about 1 GB, inside
+   * the container's 2 GB limit. Raise the two together.
    */
   maxStreamsTotal: number;
   /** Requests per minute a single tunnel may receive. */
@@ -74,13 +74,13 @@ export function configFromEnv(env: NodeJS.ProcessEnv = process.env): RelayConfig
     ticketPublicKey: loadTicketPublicKey(required(env, 'TICKET_PUBLIC_KEY')),
     mgmtToken,
     siteUrl: env.APP_ORIGIN?.trim() || `https://${tunnelBaseDomain}`,
-    maxStreamsPerTunnel: int(env, 'RELAY_MAX_STREAMS_PER_TUNNEL', 100),
-    maxStreamsTotal: int(env, 'RELAY_MAX_STREAMS_TOTAL', 500),
-    maxRequestsPerMinute: int(env, 'RELAY_MAX_REQUESTS_PER_MINUTE', 1200),
+    maxStreamsPerTunnel: int(env, 'RELAY_MAX_STREAMS_PER_TUNNEL', 300),
+    maxStreamsTotal: int(env, 'RELAY_MAX_STREAMS_TOTAL', 2000),
+    maxRequestsPerMinute: int(env, 'RELAY_MAX_REQUESTS_PER_MINUTE', 3000),
     maxRequestBodyBytes: int(env, 'RELAY_MAX_REQUEST_BODY_BYTES', 100 * 1024 * 1024),
     headTimeoutMs: int(env, 'RELAY_HEAD_TIMEOUT_MS', 30_000),
     idleTimeoutMs: int(env, 'RELAY_IDLE_TIMEOUT_MS', 5 * 60_000),
-    maxWebSocketsPerTunnel: int(env, 'RELAY_MAX_WEBSOCKETS_PER_TUNNEL', 50),
+    maxWebSocketsPerTunnel: int(env, 'RELAY_MAX_WEBSOCKETS_PER_TUNNEL', 100),
     webSocketIdleTimeoutMs: int(env, 'RELAY_WEBSOCKET_IDLE_TIMEOUT_MS', 60 * 60_000),
     maxConnectsPerMinutePerIp: int(env, 'RELAY_MAX_CONNECTS_PER_MINUTE_PER_IP', 60),
     ticketRefreshGraceMs: int(env, 'RELAY_TICKET_REFRESH_GRACE_MS', TICKET_REFRESH_GRACE_MS),
