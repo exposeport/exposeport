@@ -1,6 +1,6 @@
 {
   "name": "@exposeport/mcp",
-  "version": "0.2.4",
+  "version": "0.2.5",
   "description": "MCP server that lets AI agents open and manage ExposePort tunnels",
   "license": "MIT",
   "homepage": "https://exposeport.com",
