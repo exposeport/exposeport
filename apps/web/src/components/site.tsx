@@ -10,7 +10,6 @@ export const FASTHOTSPOT_URL = 'https://fasthotspot.net/?utm_source=exposeport';
 function LogoMark({ className }: { className?: string }) {
   return (
     <svg aria-hidden viewBox="0 0 112 64" width="112" height="64" fill="none" className={className}>
-      <rect width="112" height="64" rx="14" fill="#09090B" />
       <rect x="12" y="16" width="32" height="32" rx="7" stroke="#EF4444" strokeWidth="3" />
       <path d="M19 27L24 32L19 37" stroke="#EF4444" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
       <path d="M27 37H35" stroke="#EF4444" strokeWidth="3" strokeLinecap="round" />
@@ -57,11 +56,9 @@ export function Footer() {
           </a>
           , the hotspot billing platform for MikroTik networks.
         </p>
-        <p className="flex flex-wrap gap-4">
-          <Link className="hover:text-foreground" href="/docs">Docs</Link>
+        <p className="flex gap-4">
           <Link className="hover:text-foreground" href="/#limits">Limits</Link>
           <Link className="hover:text-foreground" href="/abuse">Report abuse</Link>
-          <a className="hover:text-foreground" href="https://github.com/scansio/exposeport" target="_blank" rel="noreferrer">GitHub</a>
         </p>
       </div>
     </footer>
