@@ -5,7 +5,10 @@ import { getSessionUser } from '@/lib/auth';
 import { findPendingDeviceLogin, normalizeUserCode } from '@/lib/device-login';
 import { ApproveForm } from './approve';
 
-export const metadata: Metadata = { title: 'Sign in the CLI' };
+export const metadata: Metadata = {
+  title: 'Sign in the CLI',
+  robots: { index: false, follow: false },
+};
 export const dynamic = 'force-dynamic';
 
 export default async function CliLoginPage({ searchParams }: { searchParams: Promise<{ code?: string | string[] }> }) {

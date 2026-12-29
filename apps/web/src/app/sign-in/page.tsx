@@ -5,7 +5,12 @@ import { emailSignInEnabled, enabledSocialProviders, getSessionUser } from '@/li
 import { safeNext } from '@/lib/safe-next';
 import { SignInForm } from './form';
 
-export const metadata: Metadata = { title: 'Sign in' };
+export const metadata: Metadata = {
+  title: 'Sign in',
+  description: 'Sign in to ExposePort to create API tokens, manage tunnel names, reserve custom domains, and get your localhost tunnel dashboard.',
+  alternates: { canonical: '/sign-in' },
+  robots: { index: true, follow: true },
+};
 export const dynamic = 'force-dynamic';
 
 export default async function SignInPage({ searchParams }: { searchParams: Promise<{ next?: string | string[] }> }) {

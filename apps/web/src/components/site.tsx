@@ -57,9 +57,11 @@ export function Footer() {
           </a>
           , the hotspot billing platform for MikroTik networks.
         </p>
-        <p className="flex gap-4">
+        <p className="flex flex-wrap gap-4">
+          <Link className="hover:text-foreground" href="/docs">Docs</Link>
           <Link className="hover:text-foreground" href="/#limits">Limits</Link>
           <Link className="hover:text-foreground" href="/abuse">Report abuse</Link>
+          <a className="hover:text-foreground" href="https://github.com/scansio/exposeport" target="_blank" rel="noreferrer">GitHub</a>
         </p>
       </div>
     </footer>

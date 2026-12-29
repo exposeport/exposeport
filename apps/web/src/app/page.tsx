@@ -1,5 +1,19 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import { buttonClass, Code, FASTHOTSPOT_URL, Footer, ghostButtonClass, Header } from '@/components/site';
+import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from '@/lib/site';
+
+export const metadata: Metadata = {
+  title: 'Free localhost tunnel for webhooks and AI agents',
+  description: SITE_DESCRIPTION,
+  alternates: { canonical: '/' },
+  openGraph: {
+    title: 'ExposePort - free localhost tunnel for webhooks and AI agents',
+    description: SITE_DESCRIPTION,
+    url: '/',
+    type: 'website',
+  },
+};
 
 const FEATURES = [
   ['Webhooks that reach your laptop', 'Point Stripe, Paystack, GitHub or any provider at a stable HTTPS URL and debug the handler on localhost.'],
@@ -10,15 +24,55 @@ const FEATURES = [
   ['Clear failures', 'Every error has a code and a plain explanation, in the CLI and on the public URL.'],
 ] as const;
 
+const USE_CASES = [
+  ['Webhook development', 'Receive Stripe, GitHub, Slack, Paystack, or any webhook on your local machine over HTTPS.'],
+  ['Local app demos', 'Share a local web app or API with teammates and clients without deploying.'],
+  ['AI agent callbacks', 'Give coding agents a public callback URL for browser tests, webhooks, and integrations.'],
+  ['Custom domain tunnels', 'Serve a reserved tunnel on your own domain for stable branded endpoints.'],
+] as const;
+
+const FAQS = [
+  ['What is ExposePort?', 'ExposePort is a developer tunnel that exposes a local HTTP service on a public HTTPS URL. It is useful for webhook testing, sharing localhost apps, and AI agent workflows.'],
+  ['Is ExposePort free?', 'Yes. The free plan includes 5 tunnels online at once, no session time limit, no monthly bandwidth or request quota, reserved tunnel names, and custom domains.'],
+  ['Is ExposePort an ngrok alternative?', 'ExposePort is a free ngrok alternative focused on developer tunnels. It offers stable names, custom domains, a JavaScript SDK, an MCP server, and an agent skill for AI coding workflows.'],
+  ['Can I test webhooks on localhost?', 'Yes. Start a tunnel with `exposeport http <port> --name my-app` and use the generated HTTPS URL as your webhook endpoint.'],
+  ['Does ExposePort work with AI agents?', 'Yes. ExposePort provides an MCP server (`@exposeport/mcp`) and an agent skill (`@exposeport/skill`) so agents can start tunnels, inspect requests, and stop tunnels safely.'],
+] as const;
+
 export default function Home() {
+  const jsonLd = [
+    {
+      '@context': 'https://schema.org',
+      '@type': 'SoftwareApplication',
+      name: SITE_NAME,
+      applicationCategory: 'DeveloperApplication',
+      operatingSystem: 'macOS, Linux, Windows',
+      description: SITE_DESCRIPTION,
+      url: SITE_URL,
+      offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+      publisher: { '@type': 'Organization', name: 'Fasthotspot', url: 'https://fasthotspot.net' },
+    },
+    {
+      '@context': 'https://schema.org',
+      '@type': 'FAQPage',
+      mainEntity: FAQS.map(([question, answer]) => ({
+        '@type': 'Question',
+        name: question,
+        acceptedAnswer: { '@type': 'Answer', text: answer },
+      })),
+    },
+  ];
+
   return (
     <>
       <Header>
+        <Link className="text-muted-foreground hover:text-foreground" href="/docs">Docs</Link>
         <Link className="text-muted-foreground hover:text-foreground" href="/#limits">Limits</Link>
         <Link className={ghostButtonClass} href="/sign-in">Sign in</Link>
       </Header>
 
       <main className="mx-auto w-full max-w-5xl px-5">
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
         <section className="grid gap-10 py-16 md:grid-cols-[1.1fr_1fr] md:items-center md:py-24">
           <div>
             <p className="font-mono text-xs uppercase tracking-widest text-muted-foreground">Free developer tunnels</p>
@@ -99,6 +153,49 @@ await tunnel.close();`}
           </div>
         </section>
 
+        <section className="pb-16">
+          <h2 className="text-2xl font-semibold tracking-tight">Built for real localhost workflows</h2>
+          <p className="mt-2 max-w-2xl text-muted-foreground">
+            ExposePort is a developer tunnel for exposing local servers to the internet over HTTPS. It fits common
+            webhook, demo, and AI automation use cases.
+          </p>
+          <div className="mt-5 grid gap-px overflow-hidden rounded-xl border border-border bg-border sm:grid-cols-2">
+            {USE_CASES.map(([title, body]) => (
+              <div key={title} className="bg-card p-5">
+                <h3 className="font-medium">{title}</h3>
+                <p className="mt-2 text-sm text-muted-foreground">{body}</p>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <section className="pb-16">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <h2 className="text-2xl font-semibold tracking-tight">Documentation</h2>
+              <p className="mt-2 max-w-2xl text-muted-foreground">
+                Practical guides for the ExposePort CLI, webhook testing, MCP setup, custom domains, and the JavaScript SDK.
+              </p>
+            </div>
+            <Link className="text-sm font-medium underline underline-offset-2 hover:text-foreground" href="/docs">
+              Browse all docs
+            </Link>
+          </div>
+          <div className="mt-5 grid gap-4 md:grid-cols-3">
+            {[
+              ['Getting started', 'Install the CLI, sign in, and create your first public HTTPS tunnel.', '/docs/getting-started'],
+              ['Webhook testing', 'Use a stable localhost URL for Stripe, GitHub, Slack, and other webhooks.', '/docs/webhooks'],
+              ['AI agents and MCP', 'Give coding agents tunnel tools with the ExposePort MCP server and skill.', '/docs/ai-agents-and-mcp'],
+            ].map(([title, body, href]) => (
+              <Link key={href} href={href} className="rounded-xl border border-border bg-card p-5 hover:border-foreground/20">
+                <h3 className="font-medium">{title}</h3>
+                <p className="mt-2 text-sm text-muted-foreground">{body}</p>
+                <p className="mt-4 text-sm font-medium">Read guide →</p>
+              </Link>
+            ))}
+          </div>
+        </section>
+
         <section id="limits" className="scroll-mt-8 pb-16">
           <h2 className="text-2xl font-semibold tracking-tight">What the free plan includes</h2>
           <div className="mt-5 grid gap-5 md:grid-cols-2">
@@ -147,6 +244,18 @@ await tunnel.close();`}
               ngrok figures from ngrok.com/docs/pricing-limits/free-plan-limits, checked 20 December 2026. Both
               services apply their own rate limits and fair-use rules.
             </p>
+          </div>
+        </section>
+
+        <section className="pb-16">
+          <h2 className="text-2xl font-semibold tracking-tight">Frequently asked questions</h2>
+          <div className="mt-5 space-y-4">
+            {FAQS.map(([question, answer]) => (
+              <details key={question} className="rounded-xl border border-border bg-card p-5">
+                <summary className="cursor-pointer list-none font-medium">{question}</summary>
+                <p className="mt-3 text-sm leading-6 text-muted-foreground">{answer}</p>
+              </details>
+            ))}
           </div>
         </section>
 

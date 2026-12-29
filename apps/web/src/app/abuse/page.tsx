@@ -2,7 +2,11 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Footer, Header } from '@/components/site';
 
-export const metadata: Metadata = { title: 'Report abuse' };
+export const metadata: Metadata = {
+  title: 'Report abuse',
+  description: 'Report phishing, malware, fraud, or unlawful use of an exposeport.com tunnel address to the ExposePort abuse team.',
+  alternates: { canonical: '/abuse' },
+};
 
 const HOST_RE = /^[a-z0-9.-]{1,120}$/i;
 
