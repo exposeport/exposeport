@@ -109,7 +109,7 @@ export function AgentSetup() {
             skills CLI
           </a>{' '}
           to install into Claude Code, Codex, Cursor, OpenCode and others. Equivalent from GitHub:{' '}
-          <code className="font-mono">npx skills add scansio/exposeport/packages/skill</code>. To keep the skill updated with your dependencies,
+          <code className="font-mono">npx skills add exposeport/exposeport/packages/skill</code>. To keep the skill updated with your dependencies,
           install the npm package and sync:
         </p>
         <div className="flex flex-wrap items-start gap-2">

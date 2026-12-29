@@ -15,7 +15,7 @@ Install from `exposeport.com` (RFC 8615 well-known discovery) or straight from G
 ```bash
 npx skills add exposeport.com
 # or pin to the path in the repo:
-npx skills add scansio/exposeport/packages/skill
+npx skills add exposeport/exposeport/packages/skill
 ```
 
 The CLI lets you pick which agents to install for (`.claude/skills/exposeport`, `.agents/skills/exposeport`, …).

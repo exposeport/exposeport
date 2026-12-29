@@ -40,7 +40,7 @@ then. To still get the GitHub release binaries out, run on any Apple Silicon Mac
 
 ```bash
 pnpm release:binaries
-gh release create v0.2.3 release/binaries/* --repo scansio/exposeport --verify-tag --generate-notes
+gh release create v0.2.3 release/binaries/* --repo exposeport/exposeport --verify-tag --generate-notes
 ```
 
 (If CI's `github-release` job runs afterwards it will fail with "release already exists"; everything on npm and
@@ -56,7 +56,7 @@ on the release is already there.)
   2 days or the configuration expires. Once validated, it stays valid. npm only lets you configure a trusted
   publisher on a package that already exists: publish the first version of a new package once by hand
   (`npm publish --access public` with 2FA), run
-  `npm trust github @exposeport/<pkg> --repo scansio/exposeport --file release.yml --allow-publish --allow-stage-publish`, then cut a
+  `npm trust github @exposeport/<pkg> --repo exposeport/exposeport --file release.yml --allow-publish --allow-stage-publish`, then cut a
   new patch release right away so CI validates OIDC within minutes.
 
 ## Limits to know about

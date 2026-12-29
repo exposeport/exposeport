@@ -6,7 +6,7 @@
   "homepage": "https://exposeport.com",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/scansio/exposeport.git",
+    "url": "git+https://github.com/exposeport/exposeport.git",
     "directory": "packages/skill"
   },
   "keywords": [

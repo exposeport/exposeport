@@ -110,7 +110,7 @@ Teaches agents how to use the MCP tools, the CLI, auth and error codes:
 
 ```bash
 npx skills add exposeport.com                       # well-known discovery on exposeport.com
-npx skills add scansio/exposeport/packages/skill    # straight from this repo
+npx skills add exposeport/exposeport/packages/skill # straight from this repo
 # or keep it pinned in package.json:
 npm install -D @exposeport/skill && npx skills sync -y
 ```
@@ -132,6 +132,16 @@ npm install -D @exposeport/skill && npx skills sync -y
 3. Debian/APT package, VS Code extension.
 4. Python, Go, Rust, Dart and Java clients against [`CONTRACT.md`](packages/protocol/CONTRACT.md), with a
    shared conformance suite.
+
+## Support
+
+ExposePort is free and open source. If it saves you time, you can help keep the relay and development
+going:
+
+- [GitHub Sponsors](https://github.com/sponsors/exposeport) — one-time or monthly sponsorship
+- [Open Collective](https://opencollective.com/exposeport) — transparent budgets and company sponsorships
+
+Funds go toward relay hosting and bandwidth, maintenance, and the roadmap above.
 
 ## License
 

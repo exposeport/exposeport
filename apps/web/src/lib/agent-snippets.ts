@@ -118,4 +118,4 @@ Rules:
 - On MCP tool errors (isError: true), read the "error" code and "message" in the JSON text and fix the cause before retrying.
 - Tell me the full public endpoint URL when it is ready. After our test, stop tunnels you started (stop_tunnel or stop the background CLI task) unless I ask to leave them running. Never stop tunnels I did not ask you to touch.
 
-Full reference: https://github.com/scansio/exposeport/blob/main/packages/skill/skills/exposeport/SKILL.md`;
+Full reference: https://github.com/exposeport/exposeport/blob/main/packages/skill/skills/exposeport/SKILL.md`;

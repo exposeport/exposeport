@@ -63,7 +63,7 @@ export default function DocsPage() {
         </p>
         <div className="mt-8 flex flex-wrap gap-3">
           <Link className={buttonClass} href="/docs/getting-started">Get started</Link>
-          <Link className={ghostButtonClass} href="https://github.com/scansio/exposeport" target="_blank" rel="noreferrer">
+          <Link className={ghostButtonClass} href="https://github.com/exposeport/exposeport" target="_blank" rel="noreferrer">
             View source on GitHub
           </Link>
         </div>
