@@ -8,7 +8,7 @@ export interface ToolResult {
 
 export interface TunnelManagerOptions {
   /** Base options for every tunnel (token, apiUrl, or a ticketProvider in tests). */
-  connectOptions: Omit<ConnectOptions, 'port' | 'name' | 'host'>;
+  connectOptions: Omit<ConnectOptions, 'port' | 'name' | 'host' | 'hostHeader'>;
   /** Injectable for tests. */
   connectFn?: typeof connect;
 }
@@ -44,10 +44,16 @@ export class TunnelManager {
     this.connectFn = options.connectFn ?? connect;
   }
 
-  async start(input: { port: number; name?: string; host?: string }): Promise<ToolResult> {
+  async start(input: { port: number; name?: string; host?: string; hostHeader?: string }): Promise<ToolResult> {
     try {
       const host = input.host ?? '127.0.0.1';
-      const tunnel = await this.connectFn({ ...this.options.connectOptions, port: input.port, name: input.name, host });
+      const tunnel = await this.connectFn({
+        ...this.options.connectOptions,
+        port: input.port,
+        name: input.name,
+        host,
+        hostHeader: input.hostHeader,
+      });
       const existing = this.entries.get(tunnel.name);
       if (existing && existing.tunnel !== tunnel) await existing.tunnel.close();
       const entry: Entry = { tunnel, port: input.port, host, startedAt: Date.now(), requests: [], closedReason: null };

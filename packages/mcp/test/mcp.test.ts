@@ -96,4 +96,23 @@ describe('MCP tunnel tools', () => {
     if (!process.env.EXPOSEPORT_TOKEN) expect(parse(noToken)).toMatchObject({ error: 'unauthorized' });
     expect(noToken.isError).toBe(true);
   });
+
+  it('rewrites the Host header when hostHeader is passed to start_tunnel', async () => {
+    const seen: string[] = [];
+    const target = createServer((req, res) => {
+      seen.push(String(req.headers.host));
+      res.writeHead(204).end();
+    });
+    await new Promise<void>((resolve) => target.listen(0, '127.0.0.1', resolve));
+    const targetPort = (target.address() as AddressInfo).port;
+    try {
+      const started = await manager.start({ port: targetPort, name: 'host-header', hostHeader: 'rewrite' });
+      expect(started.isError).toBeUndefined();
+      expect(await hit('host-header', '/webhooks/stripe')).toBe(204);
+      expect(seen).toEqual([`127.0.0.1:${targetPort}`]);
+      expect(parse(await manager.stop({ name: 'host-header' }))).toMatchObject({ stopped: 'host-header' });
+    } finally {
+      await new Promise<void>((resolve) => target.close(() => resolve()));
+    }
+  });
 });

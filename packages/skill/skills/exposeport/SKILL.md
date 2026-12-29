@@ -42,12 +42,14 @@ If tools named `start_tunnel`, `list_tunnels`, and `stop_tunnel` from the `expos
 them. (`start_tunnel` below refers to ExposePort's tool — confirm its schema matches before calling.)
 
 ### `start_tunnel`
-Input: `{ "port": number, "name"?: string, "host"?: string }`
+Input: `{ "port": number, "name"?: string, "host"?: string, "hostHeader"?: string }`
 - `port` (required): integer 1–65535 of the local HTTP server.
 - `name` (optional): tunnel name. Rules: 3–40 chars, lowercase letters/digits plus single inner hyphens, must start and
   end with a letter or digit (no leading/trailing hyphen, no `--`), and not a reserved word (`api`, `app`, `test`,
   `dev`, `status`, `tunnel`, `exposeport`, etc.). Omit `name` for a throwaway random name like `brisk-otter-1a2b3c`.
 - `host` (optional): local host to forward to, default `127.0.0.1`.
+- `hostHeader` (optional): rewrite the HTTP `Host` header sent to the local service. `"rewrite"` uses `<host>:<port>`;
+  pass an explicit value like `app.local:8080` for local virtual hosts that validate `Host`. `X-Forwarded-Host` is preserved.
 
 Returns text JSON `{ "name", "url", "forwardsTo", "note" }`. Always read `url` from the JSON result, not the input.
 Starting a `name` that this server is already running replaces that tunnel.
@@ -76,10 +78,13 @@ server did not start it). Stopping frees the concurrent-tunnel slot; the name st
 Run any command without a global install via `npx -y @exposeport/cli ...`, or install once with
 `npm install -g @exposeport/cli` to use `exposeport ...` directly. Both need Node 22+.
 
-- **Start a tunnel:** `exposeport http <port> [--name <name>] [--host <host>] [--inspect] [--inspect-port <port>]`
+- **Start a tunnel:** `exposeport http <port> [--name <name>] [--host <host>] [--host-header <value>] [--inspect] [--inspect-port <port>]`
   - Runs in the **foreground** and prints the public URL when connected. Launch it with your shell's background-task
     mode and keep the task running for as long as the tunnel is needed. Stop it with SIGINT/SIGTERM (or stop the
     background task). After starting, confirm the URL appears in its output before reporting it to the user.
+  - `--host-header <value>` rewrites the HTTP `Host` header sent to the local service. Use `"rewrite"` for
+    `<host>:<port>`, or an explicit value like `app.local:8080` when a local virtual host validates `Host`;
+    `X-Forwarded-Host` is preserved.
   - `--inspect` starts a local request inspector at `http://127.0.0.1:4040` (with headers and bodies, plus replay).
     Use this when the user needs to see webhook payloads or replay requests. Without explicit `--inspect-port`, it
     tries 4040–4049 if busy; an explicit busy `--inspect-port` fails with `port_in_use`.

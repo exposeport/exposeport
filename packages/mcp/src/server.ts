@@ -28,6 +28,9 @@ server.registerTool(
       name: z.string().min(3).max(40).regex(/^[a-z0-9-]+$/).optional()
         .describe('Stable tunnel name (lowercase letters, digits, hyphens). Omit for a temporary random name.'),
       host: z.string().optional().describe('Local host to forward to. Default 127.0.0.1.'),
+      hostHeader: z.string().optional().describe(
+        'Rewrite the HTTP Host header sent to the local service. Use "rewrite" for <host>:<port> or an explicit value like app.local:8080.',
+      ),
     },
   },
   (args) => manager.start(args),

@@ -55,7 +55,8 @@ curl http://demo.localtest.me:8080/
 ```
 
 WebSocket connections pass through tunnels as well. `exposeport http 3000 --inspect` adds a page on
-`http://127.0.0.1:4040` that shows each request and response and can replay them.
+`http://127.0.0.1:4040` that shows each request and response and can replay them. If your local app checks the
+HTTP `Host` header, pass `--host-header rewrite` (sets it to `<host>:<port>`) or `--host-header app.local:8080`.
 
 ## Commands
 
@@ -74,12 +75,15 @@ pnpm --filter @exposeport/web admin grant <email>   # make an account an adminis
 ```ts
 import { connect } from '@exposeport/cli';
 
-const tunnel = await connect({ port: 3000, name: 'my-app' });   // token from EXPOSEPORT_TOKEN
+const tunnel = await connect({ port: 3000, name: 'my-app', hostHeader: 'rewrite' });   // token from EXPOSEPORT_TOKEN
 console.log(tunnel.url);
 tunnel.on('request', (r) => console.log(r.method, r.path, r.status));
 tunnel.on('close', (error) => error && console.error(error.code, error.message));
 await tunnel.close();
 ```
+
+`connect()` options include `port`, `host`, `hostHeader` (`"rewrite"` or a fixed `Host` value), `name`, `token`,
+`apiUrl`, `inspector`, and `reconnect`; the full reference is at `https://exposeport.com/docs/sdk`.
 
 Failures are `ExposePortError` with a stable `.code` (`unauthorized`, `name_taken`, `tunnel_limit`, ...).
 

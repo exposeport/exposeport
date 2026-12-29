@@ -119,13 +119,39 @@ export default async function DocPage({ params }: Props) {
               </section>
             )}
 
-            {doc.codeExample && (
+            {doc.options && (
               <section className="mt-10">
-                <h2 className="text-2xl font-semibold tracking-tight">{doc.codeExample.title}</h2>
-                <Code className="mt-4">{doc.codeExample.code}</Code>
-                {doc.codeExample.note && <p className="mt-3 text-sm text-muted-foreground">{doc.codeExample.note}</p>}
+                <h2 className="text-2xl font-semibold tracking-tight">Options</h2>
+                <div className="mt-5 overflow-x-auto rounded-xl border border-border bg-card">
+                  <table className="w-full text-left text-sm">
+                    <thead className="border-b border-border text-muted-foreground">
+                      <tr>
+                        <th className="px-5 py-3 font-medium">Option</th>
+                        <th className="px-5 py-3 font-medium">Type</th>
+                        <th className="px-5 py-3 font-medium">Description</th>
+                      </tr>
+                    </thead>
+                    <tbody className="[&_td]:px-5 [&_td]:py-3 [&_tr]:border-b [&_tr]:border-border last:[&_tr]:border-0">
+                      {doc.options.map((option) => (
+                        <tr key={option.name}>
+                          <td className="whitespace-nowrap font-mono">{option.name}</td>
+                          <td className="whitespace-nowrap font-mono text-xs text-muted-foreground">{option.type}</td>
+                          <td className="text-muted-foreground">{option.description}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
               </section>
             )}
+
+            {doc.codeExamples?.map((example) => (
+              <section key={example.title} className="mt-10">
+                <h2 className="text-2xl font-semibold tracking-tight">{example.title}</h2>
+                <Code className="mt-4">{example.code}</Code>
+                {example.note && <p className="mt-3 text-sm text-muted-foreground">{example.note}</p>}
+              </section>
+            ))}
 
             <section className="mt-12 rounded-xl border border-border bg-card p-6">
               <h2 className="text-xl font-semibold tracking-tight">Need a public localhost URL now?</h2>
