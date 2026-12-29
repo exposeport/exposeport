@@ -53,6 +53,7 @@ export default async function DashboardPage() {
   return (
     <>
       <Header>
+        <Link className="text-muted-foreground hover:text-foreground" href="/docs">Docs</Link>
         {admin && <Link href="/admin" className="font-medium text-primary hover:underline">Admin</Link>}
         <span className="hidden text-muted-foreground sm:inline">{user.email}</span>
         <SignOutButton />
